@@ -1,0 +1,12 @@
+version: "1.0.0"
+description: "This is a CAN driver designed for ESP-IDF that implements purifymywater/CANInterface"
+url: "https://github.com/purifymywater/EspCANDriver"
+files:
+    exclude:
+        - ".github/*"
+        - "test-project/*"
+        - "test/*"
+        - ".clang-*"
+dependencies:
+    idf:
+        version: ">=5.4.0"
