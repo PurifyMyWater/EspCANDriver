@@ -1,10 +1,21 @@
 dependencies:
+  EspOSInterface:
+    component_hash: 929552acbc3aafe68c8a15c4fd1a43c37cdedb219b91c0824fef92220a90b178
+    dependencies:
+    - name: idf
+      version: '>=5.4.0'
+    source:
+      git: git@github.com:vacmg/EspOSInterface.git
+      path: .
+      type: git
+    version: 68beb1501af821c47328119321ee4002b31c5295
   idf:
     source:
       type: idf
-    version: 5.4.0
+    version: 5.5.0
 direct_dependencies:
+- EspOSInterface
 - idf
-manifest_hash: ff067f56fb950734f36a2564f616ec938bf1b52310eec52a525b469736c7b205
+manifest_hash: 98dea8fa69d606ff1f17cb951713adfdfe3c1967138a7e19bd9d07ba879411a6
 target: esp32
 version: 2.0.0

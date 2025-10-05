@@ -4,3 +4,4 @@ sdkconfig.old
 test.log
 sdkconfig
 __pycache__
+managed_components

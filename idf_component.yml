@@ -9,4 +9,8 @@ files:
         - ".clang-*"
 dependencies:
     idf:
-        version: ">=5.4.0"
+        version: ">=5.5.0"
+
+    EspOSInterface:
+        git: git@github.com:vacmg/EspOSInterface.git
+        version: "v1.1.1"
