@@ -77,7 +77,7 @@ static bool twai_rx_cb(twai_node_handle_t handle, const twai_rx_done_event_data_
         if (xBytesReceived == sizeof(frame))
         {
             // Process the received frame
-            OSInterfaceLogInfo("readerTask", "Received frame: data: %s, all: %s\n", frame.data, frameToString(frame));
+            OSInterfaceLogInfo("readerTask", "Received frame: data: %s, all: %s\n", frame.data, toString(frame));
         }
     }
 }

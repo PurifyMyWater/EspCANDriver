@@ -16,6 +16,6 @@ dependencies:
 direct_dependencies:
 - EspOSInterface
 - idf
-manifest_hash: 98dea8fa69d606ff1f17cb951713adfdfe3c1967138a7e19bd9d07ba879411a6
+manifest_hash: 25ce16105867da0c6144bc94c5922f383643fc81626ff12a36d447424538faef
 target: esp32
 version: 2.0.0
