@@ -53,6 +53,7 @@ private:
     [[nodiscard]] bool   isValidCANDriver() const;
     static void          copyTwaiFrameToCANFrame(const twai_frame_t& twaiFrame, CANFrame& canFrame);
     static CANErrorState twaiErrorStateToCANErrorState(twai_error_state_t twaiState);
+    static twai_frame_t reinterpretCANFrameToTwaiFrame(const CANFrame& canFrame);
 
     static bool isrOnTxDone(twai_node_handle_t handle, const twai_tx_done_event_data_t* edata, void* user_ctx);
     static bool isrOnRxDone(twai_node_handle_t handle, const twai_rx_done_event_data_t* edata, void* user_ctx);

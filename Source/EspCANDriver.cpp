@@ -159,7 +159,8 @@ bool EspCANDriver::sendFrame(const CANFrame& frame, int32_t maxTimeToWait_ms)
         return false;
     }
 
-    return false;
+    twai_frame_t twaiFrame = reinterpretCANFrameToTwaiFrame(frame);
+    return twai_node_transmit(nodeHandle, &twaiFrame, maxTimeToWait_ms);
 }
 
 bool EspCANDriver::enable()
@@ -275,6 +276,25 @@ void IRAM_ATTR EspCANDriver::copyTwaiFrameToCANFrame(const twai_frame_t& twaiFra
     canFrame.esi          = twaiFrame.header.esi;
     canFrame.trigger_time = twaiFrame.header.trigger_time;
     memcpy(canFrame.data, twaiFrame.buffer, std::min(twaiFrame.buffer_len, std::ranges::size(canFrame.data)));
+}
+
+twai_frame_t EspCANDriver::reinterpretCANFrameToTwaiFrame(const CANFrame& canFrame)
+{
+    twai_frame_t twaiFrame = {
+        .header = {
+            .id           = canFrame.id.N_AI,
+            .dlc          = canFrame.dlc,
+            .ide          = canFrame.ide,
+            .rtr          = canFrame.rtr,
+            .fdf          = canFrame.fdf,
+            .brs          = canFrame.brs,
+            .esi          = canFrame.esi,
+            .trigger_time = canFrame.trigger_time,
+        },
+        .buffer     = const_cast<uint8_t*>(canFrame.data),
+        .buffer_len = sizeof(canFrame.data)
+    };
+    return twaiFrame;
 }
 
 CANErrorState IRAM_ATTR EspCANDriver::twaiErrorStateToCANErrorState(const twai_error_state_t twaiState)
