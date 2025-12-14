@@ -28,7 +28,7 @@ EspOSInterface osInterface;
             .ide = true,
         };
         snprintf(reinterpret_cast<char*>(frame.data), sizeof(frame.data), "%i", i++);
-        OSInterfaceLogInfo("writerTask", "Sending frame %s\n", toString(frame));
+        OSInterfaceLogInfo("writerTask", "Sending frame %s", toString(frame));
 
         driver->sendFrame(frame, 1000); // Wait up to 1 second to enqueue the frame
 
@@ -40,12 +40,27 @@ EspOSInterface osInterface;
 {
     OSInterfaceSetLogLevel("readerTask", OSInterface_LOG_INFO);
     OSInterfaceLogInfo("readerTask", "Starting reader task...");
-    CANFrame frame;
+    int16_t i = 0;
     while (true)
     {
         OSInterfaceLogInfo("readerTask", "Waiting for event from ISR...");
         CANEvent event = driver->getEvent(portMAX_DELAY);
         OSInterfaceLogInfo("readerTask", "Received event: %s", toString(event));
+        if (std::holds_alternative<CANRXDoneEvent>(event))
+        {
+            CANRXDoneEvent& rxEvent       = std::get<CANRXDoneEvent>(event);
+            int16_t         receivedValue = atoi(reinterpret_cast<char*>(rxEvent.frame.data));
+            if (receivedValue != i)
+            {
+                OSInterfaceLogError("readerTask", "Expected value %i but received %i\n", i, receivedValue);
+                i = receivedValue + 1; // Resync
+            }
+            else
+            {
+                OSInterfaceLogWarning("readerTask", "Received value %i is correct\n", i);
+                i++;
+            }
+        }
     }
 }
 
