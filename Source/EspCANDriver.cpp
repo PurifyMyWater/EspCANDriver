@@ -29,7 +29,8 @@ EspCANDriver::EspCANDriver(const twai_onchip_node_config_t& nodeConfig, OSInterf
     }
 
     bool res;
-    eventQueue = std::make_unique<OSInterface::OSInterface_Queue<CANInternalEvent>>(osInterface, ESPCANDRIVER_EVENT_QUEUE_SIZE, res);
+    eventQueue = std::make_unique<OSInterface::OSInterface_Queue<CANInternalEvent>>(osInterface,
+                                                                                    ESPCANDRIVER_EVENT_QUEUE_SIZE, res);
     if (!res)
     {
         OSInterfaceLogError(TAG, "Failed to create CAN event queue");
@@ -72,83 +73,76 @@ CANEvent EspCANDriver::getEvent(uint32_t maxTimeToWait_ms)
         return std::monostate{};
     }
 
-    while (true)
+    CANInternalEvent internalEvent;
+    if (!eventQueue->receive(internalEvent, maxTimeToWait_ms))
     {
-        CANInternalEvent internalEvent;
-        if (!eventQueue->receive(internalEvent, maxTimeToWait_ms))
-        {
-            return std::monostate{};
-        }
-        CANEvent event = std::visit(
-            []<typename CANEventType>(CANEventType& e) -> CANEvent
-            {
-                static CANInternalEvent storedEvent = CANNotReadyEvent{}; // Using notReadyEvent as empty value
-                using T                             = std::decay_t<CANEventType>;
-                if constexpr (std::is_same_v<T, CANRXDoneEvent>)
-                {
-                    return e;
-                }
-                else if constexpr (std::is_same_v<T, CANTXDoneEvent>)
-                {
-                    if (std::holds_alternative<CANTxErrorEvent>(storedEvent))
-                    {
-                        CANTxErrorEvent& txErrorEvent = std::get<CANTxErrorEvent>(storedEvent);
-                        bool             isTxSuccess  = e.errorFlags.is_tx_success;
-                        e.errorFlags.val              = txErrorEvent.errorFlags.val;
-                        e.errorFlags.is_tx_success    = isTxSuccess;
-
-                        storedEvent = std::monostate{};
-                        return e;
-                    }
-                    if (std::holds_alternative<CANTXDoneEvent>(storedEvent))
-                    {
-                        OSInterfaceLogWarning(TAG,
-                                              "Received multiple consecutive CANTXDoneEvent without a CANTxErrorEvent, "
-                                              "sending older incomplete event and storing new one");
-                        CANEvent oldTXDoneEvent = std::get<CANTXDoneEvent>(storedEvent);
-                        storedEvent             = e;
-                        return oldTXDoneEvent;
-                    }
-                    return e;
-                }
-                else if constexpr (std::is_same_v<T, CANStateChangedEvent>)
-                {
-                    return e;
-                }
-                else if constexpr (std::is_same_v<T, CANTxErrorEvent>)
-                {
-                    if (std::holds_alternative<CANTXDoneEvent>(storedEvent))
-                    {
-                        CANTXDoneEvent& txDoneEvent          = std::get<CANTXDoneEvent>(storedEvent);
-                        bool            isTxSuccess          = txDoneEvent.errorFlags.is_tx_success;
-                        txDoneEvent.errorFlags.val           = e.errorFlags.val;
-                        txDoneEvent.errorFlags.is_tx_success = isTxSuccess;
-
-                        storedEvent = std::monostate{};
-                        return txDoneEvent;
-                    }
-                    if (std::holds_alternative<CANTxErrorEvent>(storedEvent))
-                    {
-                        OSInterfaceLogWarning(TAG, "Received multiple consecutive CANTxErrorEvent without a "
-                                                   "CANTXDoneEvent, overwriting previous stored event");
-                    }
-                    storedEvent = e;
-                    OSInterfaceLogDebug(TAG, "Stored CANTxErrorEvent %s, waiting for corresponding CANTXDoneEvent",
-                                        toString(e));
-                    return std::monostate{}; // Indicate that no complete event is ready yet
-                }
-                else
-                {
-                    OSInterfaceLogError(TAG, "Received unknown CAN event type: %s", toString(e));
-                    return std::monostate{};
-                }
-            },
-            internalEvent);
-        if (!std::holds_alternative<std::monostate>(event))
-        {
-            return event; // Return only complete events, otherwise continue waiting
-        }
+        return std::monostate{};
     }
+    return std::visit(
+        []<typename CANEventType>(CANEventType& e) -> CANEvent
+        {
+            static CANInternalEvent storedEvent = CANNotReadyEvent{}; // Using notReadyEvent as empty value
+            using T                             = std::decay_t<CANEventType>;
+            if constexpr (std::is_same_v<T, CANRXDoneEvent>)
+            {
+                return e;
+            }
+            else if constexpr (std::is_same_v<T, CANTXDoneEvent>)
+            {
+                if (std::holds_alternative<CANTxErrorEvent>(storedEvent))
+                {
+                    CANTxErrorEvent& txErrorEvent = std::get<CANTxErrorEvent>(storedEvent);
+                    bool             isTxSuccess  = e.errorFlags.is_tx_success;
+                    e.errorFlags.val              = txErrorEvent.errorFlags.val;
+                    e.errorFlags.is_tx_success    = isTxSuccess;
+
+                    storedEvent = std::monostate{};
+                    return e;
+                }
+                if (std::holds_alternative<CANTXDoneEvent>(storedEvent))
+                {
+                    OSInterfaceLogWarning(TAG,
+                                          "Received multiple consecutive CANTXDoneEvent without a CANTxErrorEvent, "
+                                          "sending older incomplete event and storing new one");
+                    CANEvent oldTXDoneEvent = std::get<CANTXDoneEvent>(storedEvent);
+                    storedEvent             = e;
+                    return oldTXDoneEvent;
+                }
+                return e;
+            }
+            else if constexpr (std::is_same_v<T, CANStateChangedEvent>)
+            {
+                return e;
+            }
+            else if constexpr (std::is_same_v<T, CANTxErrorEvent>)
+            {
+                if (std::holds_alternative<CANTXDoneEvent>(storedEvent))
+                {
+                    CANTXDoneEvent& txDoneEvent          = std::get<CANTXDoneEvent>(storedEvent);
+                    bool            isTxSuccess          = txDoneEvent.errorFlags.is_tx_success;
+                    txDoneEvent.errorFlags.val           = e.errorFlags.val;
+                    txDoneEvent.errorFlags.is_tx_success = isTxSuccess;
+
+                    storedEvent = std::monostate{};
+                    return txDoneEvent;
+                }
+                if (std::holds_alternative<CANTxErrorEvent>(storedEvent))
+                {
+                    OSInterfaceLogWarning(TAG, "Received multiple consecutive CANTxErrorEvent without a "
+                                               "CANTXDoneEvent, overwriting previous stored event");
+                }
+                storedEvent = e;
+                OSInterfaceLogDebug(TAG, "Stored CANTxErrorEvent %s, waiting for corresponding CANTXDoneEvent",
+                                    toString(e));
+                return std::monostate{}; // Indicate that no complete event is ready yet
+            }
+            else
+            {
+                OSInterfaceLogError(TAG, "Received unknown CAN event type: %s", toString(e));
+                return std::monostate{};
+            }
+        },
+        internalEvent);
 }
 
 bool EspCANDriver::sendFrame(const CANFrame& frame, int32_t maxTimeToWait_ms)
@@ -279,20 +273,19 @@ void IRAM_ATTR EspCANDriver::copyTwaiFrameToCANFrame(const twai_frame_t& twaiFra
 
 twai_frame_t EspCANDriver::reinterpretCANFrameToTwaiFrame(const CANFrame& canFrame)
 {
-    twai_frame_t twaiFrame = {
-        .header = {
-            .id           = canFrame.id.N_AI,
-            .dlc          = canFrame.dlc,
-            .ide          = canFrame.ide,
-            .rtr          = canFrame.rtr,
-            .fdf          = canFrame.fdf,
-            .brs          = canFrame.brs,
-            .esi          = canFrame.esi,
-            .trigger_time = canFrame.trigger_time,
-        },
-        .buffer     = const_cast<uint8_t*>(canFrame.data),
-        .buffer_len = sizeof(canFrame.data)
-    };
+    twai_frame_t twaiFrame = {.header =
+                                  {
+                                      .id           = canFrame.id.N_AI,
+                                      .dlc          = canFrame.dlc,
+                                      .ide          = canFrame.ide,
+                                      .rtr          = canFrame.rtr,
+                                      .fdf          = canFrame.fdf,
+                                      .brs          = canFrame.brs,
+                                      .esi          = canFrame.esi,
+                                      .trigger_time = canFrame.trigger_time,
+                                  },
+                              .buffer     = const_cast<uint8_t*>(canFrame.data),
+                              .buffer_len = sizeof(canFrame.data)};
     return twaiFrame;
 }
 
