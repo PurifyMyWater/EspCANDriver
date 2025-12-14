@@ -1,5 +1,6 @@
 idf_component_register(SRC_DIRS "Source"
-                    INCLUDE_DIRS "Source/include")
+                    INCLUDE_DIRS "Source/include"
+                    REQUIRES esp_driver_twai EspOSInterface)
 
 include(FetchContent)
 set(FETCHCONTENT_QUIET OFF)
