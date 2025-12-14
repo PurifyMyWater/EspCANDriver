@@ -16,7 +16,7 @@ public:
     constexpr static const char* TAG = "EspCANDriver";
 
 private:
-    constexpr uint32_t ESPCANDRIVER_EVENT_QUEUE_SIZE = 4;
+    static constexpr uint32_t ESPCANDRIVER_EVENT_QUEUE_SIZE = 4;
 
     using CANTxErrorEvent = struct CANTxErrorEvent
     {
