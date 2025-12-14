@@ -62,9 +62,9 @@ private:
                                  void* user_ctx);
     static bool isrOnError(twai_node_handle_t handle, const twai_error_event_data_t* edata, void* user_ctx);
 
-    const OSInterface&                                                osInterface;
-    twai_node_handle_t                                                nodeHandle = nullptr;
-    std::unique_ptr<OSInterface::OSInterface_Queue<CANInternalEvent>> eventQueue;
+    const OSInterface&                                                  osInterface;
+    twai_node_handle_t                                                  nodeHandle = nullptr;
+    std::unique_ptr<OSInterface::OSInterface_Queue<CANInternalEvent>>   eventQueue;
 };
 
 #endif // ESPCANDriver_h
