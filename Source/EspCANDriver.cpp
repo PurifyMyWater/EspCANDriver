@@ -6,14 +6,14 @@
 #include "esp_check.h"
 #include "esp_twai.h"
 
-const char* EspCANDriver::toString(const EspCANDriver::CANTxErrorEvent& event)
+const char* EspCANDriver::toString(const CANTxErrorEvent& event)
 {
-    static char buffer[MAX_TX_ERROR_FLAGS_STR_SIZE + 14]; // 13 = length of format string + 1 null terminator
-    snprintf(buffer, sizeof(buffer), "{errorFlags=%s}", ::toString(event.errorFlags));
+    static char buffer[MAX_TX_ERROR_FLAGS_STR_SIZE + 30]; // 29 = length of format string + 1 null terminator
+    snprintf(buffer, sizeof(buffer), "CANTxErrorEvent={errorFlags=%s}", ::toString(event.errorFlags));
     return buffer;
 }
 
-const char* EspCANDriver::toString(const EspCANDriver::CANInternalEvent& event)
+const char* EspCANDriver::toString(const CANInternalEvent& event)
 {
     return std::visit([](const auto& e) { return toString(e); }, event);
 }
