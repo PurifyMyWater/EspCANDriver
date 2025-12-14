@@ -18,8 +18,8 @@ const char* EspCANDriver::toString(const EspCANDriver::CANInternalEvent& event)
     return std::visit([](const auto& e) { return toString(e); }, event);
 }
 
-EspCANDriver::EspCANDriver(const twai_onchip_node_config_t& nodeConfig, OSInterface& osInterface, esp_err_t& success) :
-    osInterface(osInterface)
+EspCANDriver::EspCANDriver(const twai_onchip_node_config_t& nodeConfig, uint32_t driverEventQueueSize,
+                           OSInterface& osInterface, esp_err_t& success) : osInterface(osInterface)
 {
     success = twai_new_node_onchip(&nodeConfig, &nodeHandle);
     if (success != ESP_OK)
@@ -29,8 +29,8 @@ EspCANDriver::EspCANDriver(const twai_onchip_node_config_t& nodeConfig, OSInterf
     }
 
     bool res;
-    eventQueue = std::make_unique<OSInterface::OSInterface_Queue<CANInternalEvent>>(osInterface,
-                                                                                    ESPCANDRIVER_EVENT_QUEUE_SIZE, res);
+    eventQueue =
+        std::make_unique<OSInterface::OSInterface_Queue<CANInternalEvent>>(osInterface, driverEventQueueSize, res);
     if (!res)
     {
         OSInterfaceLogError(TAG, "Failed to create CAN event queue");

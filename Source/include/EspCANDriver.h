@@ -16,8 +16,6 @@ public:
     constexpr static const char* TAG = "EspCANDriver";
 
 private:
-    static constexpr uint32_t ESPCANDRIVER_EVENT_QUEUE_SIZE = 4;
-
     using CANTxErrorEvent = struct CANTxErrorEvent
     {
         CANTXErrorFlags errorFlags;
@@ -35,7 +33,7 @@ private:
     static const char* toString(const CANInternalEvent& event);
 
 public:
-    EspCANDriver(const twai_onchip_node_config_t& nodeConfig, OSInterface& osInterface, esp_err_t& success);
+    EspCANDriver(const twai_onchip_node_config_t& nodeConfig, uint32_t driverEventQueueSize, OSInterface& osInterface, esp_err_t& success);
     ~EspCANDriver() override;
 
     // Disable copy constructor and assignment operator
