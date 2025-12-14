@@ -1,6 +1,7 @@
 #ifndef ESPCANDriver_h
 #define ESPCANDriver_h
 
+#include <memory>
 #include <EspOSInterface.h>
 #include <esp_twai_onchip.h>
 #include "CANInterface.h"
@@ -15,6 +16,8 @@ public:
     constexpr static const char* TAG = "EspCANDriver";
 
 private:
+    static constexpr uint32_t ESPCANDRIVER_EVENT_QUEUE_SIZE = 4;
+
     using CANTxErrorEvent = struct CANTxErrorEvent
     {
         CANTXErrorFlags errorFlags;
@@ -61,9 +64,9 @@ private:
                                  void* user_ctx);
     static bool isrOnError(twai_node_handle_t handle, const twai_error_event_data_t* edata, void* user_ctx);
 
-    const OSInterface&                                osInterface;
-    twai_node_handle_t                                nodeHandle = nullptr;
-    OSInterface::OSInterface_Queue<CANInternalEvent>* eventQueue = nullptr;
+    const OSInterface&                                                  osInterface;
+    twai_node_handle_t                                                  nodeHandle = nullptr;
+    std::unique_ptr<OSInterface::OSInterface_Queue<CANInternalEvent>>   eventQueue;
 };
 
 #endif // ESPCANDriver_h

@@ -29,11 +29,10 @@ EspCANDriver::EspCANDriver(const twai_onchip_node_config_t& nodeConfig, OSInterf
     }
 
     bool res;
-    eventQueue = new OSInterface::OSInterface_Queue<CANInternalEvent>(osInterface, 4, res);
+    eventQueue = std::make_unique<OSInterface::OSInterface_Queue<CANInternalEvent>>(osInterface, ESPCANDRIVER_EVENT_QUEUE_SIZE, res);
     if (!res)
     {
         OSInterfaceLogError(TAG, "Failed to create CAN event queue");
-        delete eventQueue;
         twai_node_delete(nodeHandle);
         nodeHandle = nullptr;
         success    = ESP_FAIL;
