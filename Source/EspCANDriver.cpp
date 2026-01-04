@@ -83,7 +83,7 @@ CANEvent EspCANDriver::getEvent(uint32_t maxTimeToWait_ms)
         {
             static CANInternalEvent storedEvent = CANNotReadyEvent{}; // Using notReadyEvent as empty value
             using T                             = std::decay_t<CANEventType>;
-            if constexpr (std::is_same_v<T, CANRXDoneEvent>)
+            if constexpr (std::is_same_v<T, CANRXDoneEvent> || std::is_same_v<T, CANStateChangedEvent>)
             {
                 return e;
             }
@@ -108,10 +108,6 @@ CANEvent EspCANDriver::getEvent(uint32_t maxTimeToWait_ms)
                     storedEvent             = e;
                     return oldTXDoneEvent;
                 }
-                return e;
-            }
-            else if constexpr (std::is_same_v<T, CANStateChangedEvent>)
-            {
                 return e;
             }
             else if constexpr (std::is_same_v<T, CANTxErrorEvent>)
