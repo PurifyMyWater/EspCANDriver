@@ -149,7 +149,7 @@ bool EspCANDriver::sendFrame(const CANFrame& frame, int32_t maxTimeToWait_ms)
     }
 
     twai_frame_t twaiFrame = reinterpretCANFrameToTwaiFrame(frame);
-    return twai_node_transmit(nodeHandle, &twaiFrame, maxTimeToWait_ms);
+    return twai_node_transmit(nodeHandle, &twaiFrame, static_cast<int>(maxTimeToWait_ms)) == ESP_OK;
 }
 
 bool EspCANDriver::enable()
