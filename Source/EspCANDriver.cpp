@@ -281,7 +281,7 @@ twai_frame_t EspCANDriver::reinterpretCANFrameToTwaiFrame(const CANFrame& canFra
                                       .trigger_time = canFrame.trigger_time,
                                   },
                               .buffer     = const_cast<uint8_t*>(canFrame.data),
-                              .buffer_len = sizeof(canFrame.data)};
+                              .buffer_len = std::min(static_cast<uint16_t>(sizeof(canFrame.data)), canFrame.dlc)};
     return twaiFrame;
 }
 
