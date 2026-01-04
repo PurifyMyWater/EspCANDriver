@@ -12,4 +12,4 @@ dependencies:
 
     EspOSInterface:
         git: git@github.com:vacmg/EspOSInterface.git
-        version: "v0.0.1"
+        version: "v0.3.1"
