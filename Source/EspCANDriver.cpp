@@ -125,7 +125,7 @@ CANEvent EspCANDriver::getEvent(uint32_t maxTimeToWait_ms)
                 if (std::holds_alternative<CANTxErrorEvent>(storedEvent))
                 {
                     OSInterfaceLogWarning(TAG, "Received multiple consecutive CANTxErrorEvent without a "
-                                               "CANTXDoneEvent, overwriting previous stored event");
+                                               "CANTXDoneEvent, overwriting previous stored event. OldEvent: %s; NewEvent: %s", toString(storedEvent), toString(e));
                 }
                 storedEvent = e;
                 OSInterfaceLogDebug(TAG, "Stored CANTxErrorEvent %s, waiting for corresponding CANTXDoneEvent",
