@@ -26,6 +26,7 @@ EspCANDriver::EspCANDriver(const twai_onchip_node_config_t& nodeConfig, uint32_t
     {
         OSInterfaceLogError(TAG, "Failed to create CAN node: %s", esp_err_to_name(success));
         nodeHandle = nullptr;
+        return;
     }
 
     bool res;
@@ -52,6 +53,7 @@ EspCANDriver::EspCANDriver(const twai_onchip_node_config_t& nodeConfig, uint32_t
         OSInterfaceLogError(TAG, "Failed to register CAN event callbacks: %s", esp_err_to_name(success));
         twai_node_delete(nodeHandle);
         nodeHandle = nullptr;
+        return;
     }
 
     OSInterfaceLogInfo(TAG, "CAN node created (eventQueueSize=%lu, txQueueDepth=%u)",
