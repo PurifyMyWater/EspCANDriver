@@ -71,6 +71,13 @@ EspCANDriver::~EspCANDriver()
     nodeHandle = nullptr;
 }
 
+/**
+ * TODO revisar y mejorar la logica de fusion de eventos.
+ * Usar colas para admitir N eventos y relacionarlos.
+ * Asegurarse que las flags de error son SIEMPRE de transmision.
+ * Proteger con mutex seccion critica
+ * Eliminar static, por si hay mas de un driver x programa
+ **/
 CANEvent EspCANDriver::getEvent(uint32_t maxTimeToWait_ms)
 {
     if (!isValidCANDriver())
