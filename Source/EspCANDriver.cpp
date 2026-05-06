@@ -53,6 +53,9 @@ EspCANDriver::EspCANDriver(const twai_onchip_node_config_t& nodeConfig, uint32_t
         twai_node_delete(nodeHandle);
         nodeHandle = nullptr;
     }
+
+    OSInterfaceLogInfo(TAG, "CAN node created (eventQueueSize=%lu, txQueueDepth=%u)",
+                       static_cast<unsigned long>(driverEventQueueSize), nodeConfig.tx_queue_depth);
 }
 
 EspCANDriver::~EspCANDriver()
@@ -83,6 +86,7 @@ CANEvent EspCANDriver::getEvent(uint32_t maxTimeToWait_ms)
         {
             static CANInternalEvent storedEvent = CANNotReadyEvent{}; // Using notReadyEvent as empty value
             using T                             = std::decay_t<CANEventType>;
+            OSInterfaceLogInfo(TAG, "Received CAN event: %s", toString(e));
             if constexpr (std::is_same_v<T, CANRXDoneEvent> || std::is_same_v<T, CANStateChangedEvent>)
             {
                 return e;
@@ -97,6 +101,7 @@ CANEvent EspCANDriver::getEvent(uint32_t maxTimeToWait_ms)
                     e.errorFlags.is_tx_success    = isTxSuccess;
 
                     storedEvent = std::monostate{};
+                    OSInterfaceLogDebug(TAG, "Merged CANTxErrorEvent into CANTXDoneEvent");
                     return e;
                 }
                 if (std::holds_alternative<CANTXDoneEvent>(storedEvent))
@@ -108,6 +113,7 @@ CANEvent EspCANDriver::getEvent(uint32_t maxTimeToWait_ms)
                     storedEvent             = e;
                     return oldTXDoneEvent;
                 }
+                OSInterfaceLogDebug(TAG, "TX done event received without pending TX error");
                 return e;
             }
             else if constexpr (std::is_same_v<T, CANTxErrorEvent>)
@@ -120,12 +126,16 @@ CANEvent EspCANDriver::getEvent(uint32_t maxTimeToWait_ms)
                     txDoneEvent.errorFlags.is_tx_success = isTxSuccess;
 
                     storedEvent = std::monostate{};
+                    OSInterfaceLogDebug(TAG, "Merged CANTxErrorEvent with pending CANTXDoneEvent");
                     return txDoneEvent;
                 }
                 if (std::holds_alternative<CANTxErrorEvent>(storedEvent))
                 {
-                    OSInterfaceLogWarning(TAG, "Received multiple consecutive CANTxErrorEvent without a "
-                                               "CANTXDoneEvent, overwriting previous stored event. OldEvent: %s; NewEvent: %s", toString(storedEvent), toString(e));
+                    OSInterfaceLogWarning(
+                        TAG,
+                        "Received multiple consecutive CANTxErrorEvent without a "
+                        "CANTXDoneEvent, overwriting previous stored event. OldEvent: %s; NewEvent: %s",
+                        toString(storedEvent), toString(e));
                 }
                 storedEvent = e;
                 OSInterfaceLogDebug(TAG, "Stored CANTxErrorEvent %s, waiting for corresponding CANTXDoneEvent",
@@ -149,7 +159,17 @@ bool EspCANDriver::sendFrame(const CANFrame& frame, int32_t maxTimeToWait_ms)
     }
 
     twai_frame_t twaiFrame = reinterpretCANFrameToTwaiFrame(frame);
-    return twai_node_transmit(nodeHandle, &twaiFrame, static_cast<int>(maxTimeToWait_ms)) == ESP_OK;
+    esp_err_t    err       = twai_node_transmit(nodeHandle, &twaiFrame, static_cast<int>(maxTimeToWait_ms));
+    if (err != ESP_OK)
+    {
+        OSInterfaceLogError(TAG, "Failed to transmit CAN frame (id=0x%lX, dlc=%u): %s",
+                            static_cast<unsigned long>(frame.id.N_AI), frame.dlc, esp_err_to_name(err));
+        return false;
+    }
+
+    OSInterfaceLogInfo(TAG, "CAN frame queued for TX (id=0x%lX, dlc=%u)", static_cast<unsigned long>(frame.id.N_AI),
+                        frame.dlc);
+    return true;
 }
 
 bool EspCANDriver::enable()
@@ -159,7 +179,15 @@ bool EspCANDriver::enable()
         return false;
     }
 
-    return twai_node_enable(nodeHandle) == ESP_OK;
+    esp_err_t err = twai_node_enable(nodeHandle);
+    if (err != ESP_OK)
+    {
+        OSInterfaceLogError(TAG, "Failed to enable CAN node: %s", esp_err_to_name(err));
+        return false;
+    }
+
+    OSInterfaceLogInfo(TAG, "CAN node enabled");
+    return true;
 }
 
 bool EspCANDriver::disable()
@@ -169,7 +197,15 @@ bool EspCANDriver::disable()
         return false;
     }
 
-    return twai_node_disable(nodeHandle) == ESP_OK;
+    esp_err_t err = twai_node_disable(nodeHandle);
+    if (err != ESP_OK)
+    {
+        OSInterfaceLogError(TAG, "Failed to disable CAN node: %s", esp_err_to_name(err));
+        return false;
+    }
+
+    OSInterfaceLogInfo(TAG, "CAN node disabled");
+    return true;
 }
 
 bool EspCANDriver::recoverFromBusOff()
@@ -179,7 +215,15 @@ bool EspCANDriver::recoverFromBusOff()
         return false;
     }
 
-    return twai_node_recover(nodeHandle) == ESP_OK;
+    esp_err_t err = twai_node_recover(nodeHandle);
+    if (err != ESP_OK)
+    {
+        OSInterfaceLogError(TAG, "Failed to recover CAN node from BUS_OFF: %s", esp_err_to_name(err));
+        return false;
+    }
+
+    OSInterfaceLogInfo(TAG, "CAN node BUS_OFF recovery requested");
+    return true;
 }
 
 bool EspCANDriver::isValidCANDriver() const
