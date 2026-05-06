@@ -86,7 +86,7 @@ CANEvent EspCANDriver::getEvent(uint32_t maxTimeToWait_ms)
     return std::visit(
         []<typename CANEventType>(CANEventType& e) -> CANEvent
         {
-            static CANInternalEvent storedEvent = CANNotReadyEvent{}; // Using notReadyEvent as empty value
+            static CANInternalEvent storedEvent = std::monostate{};
             using T                             = std::decay_t<CANEventType>;
             OSInterfaceLogInfo(TAG, "Received CAN event: %s", toString(e));
             if constexpr (std::is_same_v<T, CANRXDoneEvent> || std::is_same_v<T, CANStateChangedEvent>)
